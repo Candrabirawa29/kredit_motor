@@ -21,11 +21,11 @@ class CreditController extends Controller
         try {
             $request->validate([
                 'motor_id' => 'required|exists:motors,id',
-                'tenor_months' => 'required|integer|min:1|max:36',
+                'tenor_months' => 'required|integer|min:3|max:36',
                 'down_payment' => 'nullable|numeric|min:0',
             ]);
 
-            $down_payment = $request->down_payment ?? 0;
+            $down_payment = round($request->down_payment ?? 0); //
 
             // Cek apakah motor sudah dikredit dengan status active
             if (Credit::where('motor_id', $request->motor_id)->where('status', 'active')->exists()) {
@@ -41,32 +41,34 @@ class CreditController extends Controller
                 return response()->json(['error' => 'Down payment cannot exceed motor price'], 400);
             }
 
-            $loan_amount = $motor->price - $down_payment;
+            $loan_amount = round($motor->price - $down_payment); //
             if ($loan_amount <= 0) {
                 return response()->json(['error' => 'Loan amount must be positive'], 400);
             }
 
-            $monthly_installment = $loan_amount / $request->tenor_months;
+            $monthly_installment = round($loan_amount / $request->tenor_months); //
 
             $credit = Credit::create([
                 'user_id' => auth()->id(),
                 'motor_id' => $request->motor_id,
                 'tenor_months' => $request->tenor_months,
-                'motor_price' => $motor->price,
+                'motor_price' => round($motor->price), //  
                 'down_payment' => $down_payment,
                 'loan_amount' => $loan_amount,
                 'monthly_installment' => $monthly_installment,
+                'paid_amount' => 0,
+                'status' => 'active',
             ]);
 
             Log::info('Credit created successfully', [
                 'credit_id' => $credit->id,
                 'motor_id' => $request->motor_id,
                 'user_id' => auth()->id(),
-                'motor_price' => $motor->price,
+                'motor_price' => $credit->motor_price,
                 'down_payment' => $down_payment,
             ]);
 
-            return response()->json($credit, 201);
+            return response()->json(['success' => 'Credit created successfully', 'credit' => $credit], 201);
         } catch (ValidationException $e) {
             Log::error('Credit creation validation failed', ['errors' => $e->errors()]);
             return response()->json(['error' => $e->errors()], 422);
@@ -101,13 +103,13 @@ class CreditController extends Controller
             return response()->json([
                 'credit' => $credit,
                 'summary' => [
-                    'motor_price' => $credit->motor_price,
-                    'total_due' => $total_due,
-                    'down_payment' => $credit->down_payment,
-                    'monthly_installment' => $credit->monthly_installment,
-                    'paid_amount' => $paid,
-                    'remaining_amount' => $remaining_amount,
-                    'remaining_months' => $remaining_months,
+                    'motor_price' => (int) $credit->motor_price,
+                    'total_due' => (int) $total_due,
+                    'down_payment' => (int) $credit->down_payment,
+                    'monthly_installment' => (int) $credit->monthly_installment,
+                    'paid_amount' => (int) $paid,
+                    'remaining_amount' => (int) $remaining_amount,
+                    'remaining_months' => (int) $remaining_months,
                 ],
             ]);
         } catch (\Exception $e) {

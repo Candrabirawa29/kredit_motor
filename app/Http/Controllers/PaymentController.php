@@ -24,6 +24,8 @@ class PaymentController extends Controller
                 'amount' => 'required|numeric|min:0',
             ]);
 
+            $amount = round($request->amount); // Bulatkan amount
+
             $credit = Credit::findOrFail($request->credit_id);
 
             // Cek otorisasi
@@ -42,17 +44,17 @@ class PaymentController extends Controller
 
             // Cek overpayment
             $remaining = $credit->loan_amount - $credit->paid_amount;
-            if ($request->amount > $remaining) {
+            if ($amount > $remaining) {
                 return response()->json(['error' => 'Payment amount exceeds remaining balance'], 400);
             }
 
             $payment = Payment::create([
                 'credit_id' => $request->credit_id,
-                'amount' => $request->amount,
+                'amount' => $amount,
                 'payment_date' => now(),
             ]);
 
-            $credit->paid_amount += $request->amount;
+            $credit->paid_amount += $amount;
             if ($credit->paid_amount >= $credit->loan_amount) {
                 $credit->status = 'paid';
             }
@@ -61,7 +63,7 @@ class PaymentController extends Controller
             Log::info('Payment recorded successfully', [
                 'payment_id' => $payment->id,
                 'credit_id' => $credit->id,
-                'amount' => $request->amount,
+                'amount' => $amount,
             ]);
 
             return response()->json([

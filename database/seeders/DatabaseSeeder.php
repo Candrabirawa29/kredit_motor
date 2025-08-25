@@ -15,10 +15,14 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(MotorSeeder::class);
-        // Buat user dummy untuk testing
         User::create([
             'name' => 'Test User',
             'email' => 'damar@gmail.com',
+            'password' => Hash::make('password'),
+        ]);
+        User::create([
+            'name' => 'Candra',
+            'email' => 'candra@gmail.com',
             'password' => Hash::make('password'),
         ]);
     }

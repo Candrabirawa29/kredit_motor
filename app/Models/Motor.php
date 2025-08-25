@@ -9,5 +9,6 @@ class Motor extends Model
     protected $fillable = [
         'brand',
         'model',
-        'price'];
+        'price'
+    ];
 }
